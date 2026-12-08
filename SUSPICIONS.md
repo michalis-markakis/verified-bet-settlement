@@ -1,36 +1,51 @@
-# Suspicions: agent-built wallet (Module 1)
+# Suspicions: agent-built wallet
 
-Things the agent got wrong or left untested. All 19 agent tests pass anyway.
-To be proven with property-based, mutation and stateful testing in later modules.
+Things I suspected the agent got wrong or left untested, written down before proving them.
+All 19 agent tests pass anyway. Status is updated as each technique confirms or refutes a suspicion.
+Bugs are left unfixed on purpose so Module 3 can compare mutation scores on the same code.
 
-1. **Agent loosened an existing assertion with `pytest.approx` instead of fixing float math in `payout()`.**
-   Reverted in 2c31ff0. The float bug in `payout()` is still there; `wallet.py` just doesn't call it.
+| # | Suspicion | Status | Proven by |
+|---|-----------|--------|-----------|
+| 1 | Float math in `payout()` | Confirmed (Module 2) | `test_payout_matches_stake_times_odds` |
+| 2 | Settling the same bet twice pays every time | Confirmed (Module 2) | `test_settling_twice_pays_out_only_once` |
+| 3 | Wallet settles bets it never placed | Open | Module 4 (stateful testing) |
+| 4a | Negative opening balance accepted | Confirmed (Module 2) | `test_wallet_rejects_negative_opening_balance` |
+| 4b | `deposit(Infinity)` accepted | Confirmed (Module 2) | `test_deposit_rejects_non_finite` |
+| 4c | `deposit(NaN)` raises `InvalidOperation`, not `ValueError` | Confirmed (Module 2) | `test_deposit_rejects_non_finite` |
+| 4d | No rounding to cents | Open | no property written yet |
 
-   #1 float payout: test_payout_matches_stake_times_odds
-  payout(0.17, 1.01) = 0.17170000000000002, expected 0.1717
+## 1. Float math in `payout()`
 
-2. **Settling the same bet twice pays out every time.**
-   `settle_bet` checks `bet.state`, but `Bet` is frozen and a new WON/LOST bet is returned; the caller's
-   original `bet` stays OPEN. Repro: deposit 100, place 10 @ 2.0, settle the original bet 3 times -> balance 150 (expected 110).
-   The agent's test only re-settles the *returned* bet, so it never hits this path.
+The agent loosened an existing assertion with `pytest.approx` instead of fixing the float math. Reverted in 2c31ff0.
+`wallet.py` doesn't call `payout()`, so the bug lives only in `odds.py`.
 
-   Confirmed by property test `test_settling_twice_pays_out_only_once`:
-fails for all generated inputs (Hypothesis: "or any other generated value").
-Minimal case: start=0.01, stake=0.01, odds=1.01 -> second settle_bet does not raise.
+**Confirmed.** Shrunk example: `payout(0.17, 1.01)` returns `0.17170000000000002`, expected `0.1717`.
 
-3. **Wallet settles bets it never placed.**
-   The wallet keeps no record of its own bets. Repro: empty `Wallet()`, settle `Bet(1000, 5, OPEN)` as won -> balance 5000.
-   A bet placed in wallet A can also be settled into wallet B.
+## 2. Settling the same bet twice pays out every time
 
-4. **Money edge cases not handled.**
-   - `Wallet(Decimal("-50"))` accepted: negative opening balance.
-   - `deposit(Decimal("Infinity"))` accepted: infinite balance.
-   - `deposit(Decimal("NaN"))` raises `InvalidOperation`, not `ValueError`.
-   - No rounding to cents: 3.33 @ 1.333 won from 10 -> balance 11.10889.
+`settle_bet` checks `bet.state`, but `Bet` is frozen and a new WON/LOST bet is returned, so the caller's
+original `bet` stays OPEN. Manual repro: deposit 100, place 10 @ 2.0, settle the original bet 3 times -> balance 150 (expected 110).
+The agent's test only re-settles the *returned* bet, so it never reaches this path.
 
-Minor: `VOID` state exists but has no void/refund path; `wallet.py` duplicates payout logic instead of using `odds.payout()`;
-error message "bet is not already settled" says the opposite of what it means.
-Hypothesis found both bugs in one test:
+**Confirmed.** Shrunk example: start 0.02 (stake 0.01, odds 1.01). After two settles the balance is `0.0302`, expected `0.0201`.
+The winnings were paid twice, so money is created on every repeated settle.
 
-Infinity gets accepted. The "Explanation" points at wallet.py:12, which is self.balance += amount: an infinite deposit goes straight into the balance. Hypothesis worked out that this line runs only in the failing cases, which saves you from tracing it yourself.
-NaN crashes on line 10, because comparing NaN with <= raises InvalidOperation. Any caller that catches ValueError for bad input would miss this one.
+## 3. Wallet settles bets it never placed
+
+The wallet keeps no record of its own bets. Repro: empty `Wallet()`, settle `Bet(1000, 5, OPEN)` as won -> balance 5000.
+A bet placed in wallet A can also be settled into wallet B.
+
+**Open.** Needs a sequence of actions, so it goes to the stateful test in Module 4.
+
+## 4. Money edge cases
+
+- **4a. Negative opening balance accepted.** Confirmed: `Wallet(Decimal("-0.01"))` does not raise (Hypothesis: any generated negative value fails).
+- **4b. Infinite deposit accepted.** Confirmed: `deposit(Decimal("Infinity"))` is accepted and goes straight into the balance (`wallet.py:12`).
+- **4c. NaN crashes with the wrong exception.** Confirmed: `deposit(Decimal("NaN"))` raises `decimal.InvalidOperation` at the `<=` comparison (`wallet.py:10`), so callers catching `ValueError` miss it.
+- **4d. No rounding to cents.** Open: 3.33 @ 1.333 won from 10 -> balance 11.10889. No property written yet.
+
+## Minor
+
+- `VOID` state exists but has no void/refund path.
+- `wallet.py` duplicates payout logic instead of using `odds.payout()`.
+- Error message "bet is not already settled" says the opposite of what it means.
