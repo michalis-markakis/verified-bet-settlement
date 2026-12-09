@@ -12,7 +12,7 @@ Bugs are left unfixed on purpose so Module 3 can compare mutation scores on the 
 | 4a | Negative opening balance accepted | Confirmed (Module 2) | `test_wallet_rejects_negative_opening_balance` |
 | 4b | `deposit(Infinity)` accepted | Confirmed (Module 2) | `test_deposit_rejects_non_finite` |
 | 4c | `deposit(NaN)` raises `InvalidOperation`, not `ValueError` | Confirmed (Module 2) | `test_deposit_rejects_non_finite` |
-| 4d | No rounding to cents | Open | no property written yet |
+| 4d | No rounding to cents | Confirmed (Module 2) | `test_balance_is_always_whole_cents` |
 
 ## 1. Float math in `payout()`
 
@@ -42,7 +42,9 @@ A bet placed in wallet A can also be settled into wallet B.
 - **4a. Negative opening balance accepted.** Confirmed: `Wallet(Decimal("-0.01"))` does not raise (Hypothesis: any generated negative value fails).
 - **4b. Infinite deposit accepted.** Confirmed: `deposit(Decimal("Infinity"))` is accepted and goes straight into the balance (`wallet.py:12`).
 - **4c. NaN crashes with the wrong exception.** Confirmed: `deposit(Decimal("NaN"))` raises `decimal.InvalidOperation` at the `<=` comparison (`wallet.py:10`), so callers catching `ValueError` miss it.
-- **4d. No rounding to cents.** Open: 3.33 @ 1.333 won from 10 -> balance 11.10889. No property written yet.
+- **4d. No rounding to cents.** Confirmed: after a won bet the balance can have more than 2 decimal places. Shrunk example: start 0.02, stake 0.01, odds 1.01 -> balance `0.0201`, expected a whole number of cents. Manual repro: 3.33 @ 1.333 won from 10 -> balance 11.10889.
+  - **Rounding rule decision:** round down. Winnings are truncated to whole cents, so the house never overpays by a fraction of a cent.
+  - When fixed, round the payout rather than the balance, and update the exact-equality assertions in the won/lost tests to the rounded value.
 
 ## Minor
 
