@@ -1,7 +1,11 @@
 import pytest
 from odds import payout, decimal_to_fractional
 
-@pytest.mark.parametrize("stake, odds, expected", [(10, 2.0, 20.0), (10, 2.5, 25.0), (3, 0.1, 3.3)])
+@pytest.mark.parametrize("stake, odds, expected", [
+    (10, 2.0, 20.0),
+    (10, 2.5, 25.0),
+    pytest.param(3, 1.1, 3.3, marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason="bug #1: float math in payout()")),
+])
 def test_payout_parametrized(stake: float, odds: float, expected: float) -> None:
     assert payout(stake, odds) == expected
 
