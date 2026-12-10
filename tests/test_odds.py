@@ -10,12 +10,15 @@ def test_payout_parametrized(stake: float, odds: float, expected: float) -> None
     assert payout(stake, odds) == expected
 
 def test_payout_invalid_odds() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="greater than 1"):
         payout(10, 1.0)
 
 def test_fractional_awkward_float() -> None:
     assert decimal_to_fractional(2.1) == "11/10"
 
+def test_fractional_between_1_and_2() -> None:
+    assert decimal_to_fractional(1.5) == "1/2"
+
 def test_decimal_to_fractional_invalid_odds() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="greater than 1"):
         decimal_to_fractional(1.0)
