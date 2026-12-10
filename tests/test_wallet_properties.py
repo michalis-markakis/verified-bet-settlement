@@ -92,6 +92,8 @@ def test_deposit_place_settle_won(amount: Decimal, stake: Decimal, o: Decimal) -
     bet = w.place_bet(stake, o)
     settled = w.settle_bet(bet, won=True)
     assert settled.state == BetState.WON
+    assert settled.stake == stake
+    assert settled.odds == o
     assert w.balance == amount + stake * o
 
 
@@ -102,6 +104,8 @@ def test_deposit_place_settle_lost(amount: Decimal, stake: Decimal, o: Decimal) 
     bet = w.place_bet(stake, o)
     settled = w.settle_bet(bet, won=False)
     assert settled.state == BetState.LOST
+    assert settled.stake == stake
+    assert settled.odds == o
     assert w.balance == amount
 
 
