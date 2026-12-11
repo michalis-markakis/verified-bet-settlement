@@ -7,8 +7,8 @@ Bugs are left unfixed on purpose so Module 3 can compare mutation scores on the 
 | # | Suspicion | Status | Proven by |
 |---|-----------|--------|-----------|
 | 1 | Float math in `payout()` | Confirmed (Module 2) | `test_payout_matches_stake_times_odds` |
-| 2 | Settling the same bet twice pays every time | Confirmed (Module 2) | `test_settling_twice_pays_out_only_once` |
-| 3 | Wallet settles bets it never placed | Open | Module 4 (stateful testing) |
+| 2 | Settling the same bet twice pays every time | Confirmed (Module 2, re-found in Module 4) | `test_settling_twice_pays_out_only_once`, `TestRetrySettle` |
+| 3 | Wallet settles bets it never placed | Confirmed (Module 4) | `TestForgedSettle` |
 | 4a | Negative opening balance accepted | Confirmed (Module 2) | `test_wallet_rejects_negative_opening_balance` |
 | 4b | `deposit(Infinity)` accepted | Confirmed (Module 2) | `test_deposit_rejects_non_finite` |
 | 4c | `deposit(NaN)` raises `InvalidOperation`, not `ValueError` | Confirmed (Module 2) | `test_deposit_rejects_non_finite` |
@@ -35,7 +35,12 @@ The winnings were paid twice, so money is created on every repeated settle.
 The wallet keeps no record of its own bets. Repro: empty `Wallet()`, settle `Bet(1000, 5, OPEN)` as won -> balance 5000.
 A bet placed in wallet A can also be settled into wallet B.
 
-**Open.** Needs a sequence of actions, so it goes to the stateful test in Module 4.
+**Confirmed (Module 4).** A Hypothesis state machine (`tests/test_wallet_stateful.py`) checks after every step that the wallet balance matches a simple model.
+Shrunk sequence: on an empty wallet, `forge_settle(stake=0.01, o=1.01)` -> balance `0.0101`, expected `0`.
+One step, no deposit and no placed bet: the wallet creates money from a bet it never issued.
+
+Bug #2 was also re-found independently by `RetrySettleMachine`, which retries settling the original OPEN bet.
+Each bug rule lives in its own subclass marked `xfail(strict=True)`, so the base machine (deposit, withdraw, place, settle) must stay green and any new failure there is a new bug.
 
 ## 4. Money edge cases
 
