@@ -25,12 +25,16 @@ Check:
          settled := TRUE;
     end if;
 Pay:
-    if result /= "lost" then
-        deposits := deposits + 1;
-    end if;
+    either
+        if result /= "lost" then
+            deposits := deposits + 1;
+        end if;
+    or
+        goto Done;  \* crash: claimed the bet, died before paying
+    end either;
 end process;
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "24a1279f" /\ chksum(tla) = "eb7fba10")
+\* BEGIN TRANSLATION (chksum(pcal) = "ed7b8622" /\ chksum(tla) = "f664b256")
 VARIABLES pc, result, settled, deposits, undeposited
 
 (* define statement *)
@@ -61,11 +65,13 @@ Check(self) == /\ pc[self] = "Check"
                /\ UNCHANGED << result, deposits >>
 
 Pay(self) == /\ pc[self] = "Pay"
-             /\ IF result /= "lost"
-                   THEN /\ deposits' = deposits + 1
-                   ELSE /\ TRUE
-                        /\ UNCHANGED deposits
-             /\ pc' = [pc EXCEPT ![self] = "Done"]
+             /\ \/ /\ IF result /= "lost"
+                         THEN /\ deposits' = deposits + 1
+                         ELSE /\ TRUE
+                              /\ UNCHANGED deposits
+                   /\ pc' = [pc EXCEPT ![self] = "Done"]
+                \/ /\ pc' = [pc EXCEPT ![self] = "Done"]
+                   /\ UNCHANGED deposits
              /\ UNCHANGED << result, settled, undeposited >>
 
 worker(self) == Check(self) \/ Pay(self)
