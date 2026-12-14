@@ -10,6 +10,8 @@ variables
 
 define
     PaidAtMostOnce == deposits < 2
+    AllDone == \A w \in 1..2 : pc[w] = "Done"
+    PaidWhenDone == AllDone => deposits = (IF result = "lost" THEN 0 ELSE 1)
 end define;
 
 \* Two workers receive the same bet. Each label is one atomic step.
@@ -19,21 +21,22 @@ Check:
     if settled then
         undeposited := undeposited + 1;
         goto Done;
+    else
+         settled := TRUE;
     end if;
 Pay:
     if result /= "lost" then
         deposits := deposits + 1;
-
     end if;
-Mark:
-    settled := TRUE;
 end process;
 end algorithm; *)
-\* BEGIN TRANSLATION (chksum(pcal) = "872a9afd" /\ chksum(tla) = "b1339476")
+\* BEGIN TRANSLATION (chksum(pcal) = "24a1279f" /\ chksum(tla) = "eb7fba10")
 VARIABLES pc, result, settled, deposits, undeposited
 
 (* define statement *)
 PaidAtMostOnce == deposits < 2
+AllDone == \A w \in 1..2 : pc[w] = "Done"
+PaidWhenDone == AllDone => deposits = (IF result = "lost" THEN 0 ELSE 1)
 
 
 vars == << pc, result, settled, deposits, undeposited >>
@@ -51,24 +54,21 @@ Check(self) == /\ pc[self] = "Check"
                /\ IF settled
                      THEN /\ undeposited' = undeposited + 1
                           /\ pc' = [pc EXCEPT ![self] = "Done"]
-                     ELSE /\ pc' = [pc EXCEPT ![self] = "Pay"]
+                          /\ UNCHANGED settled
+                     ELSE /\ settled' = TRUE
+                          /\ pc' = [pc EXCEPT ![self] = "Pay"]
                           /\ UNCHANGED undeposited
-               /\ UNCHANGED << result, settled, deposits >>
+               /\ UNCHANGED << result, deposits >>
 
 Pay(self) == /\ pc[self] = "Pay"
              /\ IF result /= "lost"
                    THEN /\ deposits' = deposits + 1
                    ELSE /\ TRUE
                         /\ UNCHANGED deposits
-             /\ pc' = [pc EXCEPT ![self] = "Mark"]
+             /\ pc' = [pc EXCEPT ![self] = "Done"]
              /\ UNCHANGED << result, settled, undeposited >>
 
-Mark(self) == /\ pc[self] = "Mark"
-              /\ settled' = TRUE
-              /\ pc' = [pc EXCEPT ![self] = "Done"]
-              /\ UNCHANGED << result, deposits, undeposited >>
-
-worker(self) == Check(self) \/ Pay(self) \/ Mark(self)
+worker(self) == Check(self) \/ Pay(self)
 
 (* Allow infinite stuttering to prevent deadlock on termination. *)
 Terminating == /\ \A self \in ProcSet: pc[self] = "Done"

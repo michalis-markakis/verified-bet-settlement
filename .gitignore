@@ -5,3 +5,8 @@ __pycache__/
 .claude/
 .hypothesis/
 mutants/
+.vscode/
+tla/states/
+tla/*.out
+tla/*.old
+tla/*.tlc
