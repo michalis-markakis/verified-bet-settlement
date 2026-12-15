@@ -9,10 +9,10 @@ Bugs were left unfixed through Module 5 so each technique ran on the same code. 
 | 1 | Float math in `payout()` | Confirmed (Module 2) | `test_payout_matches_stake_times_odds` |
 | 2 | Settling the same bet twice pays every time | **Fixed** (confirmed Module 2, re-found Module 4) | `test_settling_twice_pays_out_only_once`, `TestRetrySettle` |
 | 3 | Wallet settles bets it never placed | **Fixed** (confirmed Module 4) | `TestForgedSettle` |
-| 4a | Negative opening balance accepted | Confirmed (Module 2) | `test_wallet_rejects_negative_opening_balance` |
-| 4b | `deposit(Infinity)` accepted | Confirmed (Module 2) | `test_deposit_rejects_non_finite` |
-| 4c | `deposit(NaN)` raises `InvalidOperation`, not `ValueError` | Confirmed (Module 2) | `test_deposit_rejects_non_finite` |
-| 4d | No rounding to cents | Confirmed (Module 2) | `test_balance_is_always_whole_cents` |
+| 4a | Negative opening balance accepted | **Fixed** (confirmed Module 2) | `test_wallet_rejects_negative_opening_balance` |
+| 4b | `deposit(Infinity)` accepted | **Fixed** (confirmed Module 2) | `test_deposit_rejects_non_finite` |
+| 4c | `deposit(NaN)` raises `InvalidOperation`, not `ValueError` | **Fixed** (confirmed Module 2) | `test_deposit_rejects_non_finite` |
+| 4d | No rounding to cents | **Fixed** (confirmed Module 2) | `test_balance_is_always_whole_cents` |
 
 ## 1. Float math in `payout()`
 
@@ -54,6 +54,8 @@ Each bug rule lives in its own subclass marked `xfail(strict=True)`, so the base
 - **4d. No rounding to cents.** Confirmed: after a won bet the balance can have more than 2 decimal places. Shrunk example: start 0.02, stake 0.01, odds 1.01 -> balance `0.0201`, expected a whole number of cents. Manual repro: 3.33 @ 1.333 won from 10 -> balance 11.10889.
   - **Rounding rule decision:** round down. Winnings are truncated to whole cents, so the house never overpays by a fraction of a cent.
   - When fixed, round the payout rather than the balance, and update the exact-equality assertions in the won/lost tests to the rounded value.
+
+**Fixed (4a–4d).** Every amount entering the wallet (opening balance, deposit, withdrawal, stake) goes through `_check_money`: finite first (so NaN never reaches a comparison), then the sign (opening balance may be 0, the rest must be positive), then at most 2 decimal places. Odds get the finite and 2-decimal check plus the existing `> 1`. Every failure raises `ValueError`, including values too large to express in cents. Amounts with more than 2 decimal places are **rejected, not rounded**, so caller mistakes surface. Winnings are rounded down to whole cents at payout. New properties `test_sub_cent_money_is_rejected` and `test_sub_cent_odds_are_rejected` cover the 2-decimal rule; the won/lost tests and the stateful model expect rounded-down winnings.
 
 ## Minor
 

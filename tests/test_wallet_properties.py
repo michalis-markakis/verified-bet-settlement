@@ -1,5 +1,5 @@
 import pytest
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from hypothesis import given, strategies as st
 from odds import payout
 from wallet import Wallet
@@ -18,6 +18,11 @@ BETS = [
     Bet(stake=Decimal("0.50"),  odds=Decimal("99.00"), state=BetState.OPEN),
     Bet(stake=Decimal("33.33"), odds=Decimal("3.00"), state=BetState.VOID),
 ]
+
+def win(stake: Decimal, o: Decimal) -> Decimal:
+    """Expected winnings: stake * odds, rounded down to whole cents."""
+    return (stake * o).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
+
 
 money = st.decimals(min_value=Decimal("0.01"), max_value=Decimal("10000"), places=2)
 odds = st.decimals(min_value=Decimal("1.01"), max_value=Decimal("100"), places=2)
@@ -59,7 +64,7 @@ def test_settling_twice_pays_out_only_once(start: Decimal, stake: Decimal, o: De
     w.settle_bet(bet, True)
     with suppress(ValueError):
         w.settle_bet(bet, True)
-    assert w.balance == before - stake + stake * o
+    assert w.balance == before - stake + win(stake, o)
 
 @pytest.mark.xfail(strict=True, reason="bug #1: float math in payout()")
 @given(stake=money, o=odds)
@@ -69,7 +74,6 @@ def test_payout_matches_stake_times_odds(stake: Decimal, o: Decimal) -> None:
 
 negative_money = st.decimals(max_value=Decimal("-0.01"), places=2, allow_nan=False, allow_infinity=False)
 
-@pytest.mark.xfail(strict=True, reason="bug #4a: negative opening balance accepted")
 @given(x=negative_money)
 def test_wallet_rejects_negative_opening_balance(x: Decimal) -> None:
     with pytest.raises(ValueError):
@@ -77,7 +81,6 @@ def test_wallet_rejects_negative_opening_balance(x: Decimal) -> None:
 
 non_finite = st.sampled_from([Decimal("NaN"), Decimal("Infinity"), Decimal("-Infinity"), Decimal("sNaN")])
 
-@pytest.mark.xfail(strict=True, reason="bug #4b/4c: Infinity accepted, NaN raises InvalidOperation instead of ValueError")
 @given(amount=non_finite)
 def test_deposit_rejects_non_finite(amount: Decimal) -> None:
     w = Wallet()
@@ -93,7 +96,7 @@ def test_deposit_place_settle_won(amount: Decimal, stake: Decimal, o: Decimal) -
     assert settled.state == BetState.WON
     assert settled.stake == stake
     assert settled.odds == o
-    assert w.balance == amount + stake * o
+    assert w.balance == amount + win(stake, o)
 
 
 @given(amount=money, stake=money, o=odds)
@@ -119,15 +122,43 @@ def test_resettling_returned_bet_is_rejected(amount: Decimal, stake: Decimal, o:
     settled = w.settle_bet(bet, won=True)
     with suppress(ValueError):
         w.settle_bet(settled, won=True)
-    assert w.balance == amount + stake * o
+    assert w.balance == amount + win(stake, o)
 
 
 CENT = Decimal("0.01")
 
-@pytest.mark.xfail(strict=True, reason="bug #4d: no rounding to whole cents")
 @given(start=money, stake=money, o=odds)
 def test_balance_is_always_whole_cents(start: Decimal, stake: Decimal, o: Decimal) -> None:
     w = Wallet(start + stake)
     bet = w.place_bet(stake, o)
     w.settle_bet(bet, True)
     assert w.balance == w.balance.quantize(CENT)
+
+
+# Amounts and odds must have at most 2 decimal places: anything finer is rejected, not rounded.
+sub_cent = st.decimals(min_value=Decimal("0.001"), max_value=Decimal("10000"), places=3).filter(
+    lambda d: d != d.quantize(CENT)
+)
+
+
+@given(x=sub_cent)
+def test_sub_cent_money_is_rejected(x: Decimal) -> None:
+    with pytest.raises(ValueError):
+        Wallet(x)
+    w = Wallet(Decimal("20000"))
+    with pytest.raises(ValueError):
+        w.deposit(x)
+    with pytest.raises(ValueError):
+        w.withdraw(x)
+    with pytest.raises(ValueError):
+        w.place_bet(x, Decimal("2.00"))
+
+
+@given(o=st.decimals(min_value=Decimal("1.001"), max_value=Decimal("100"), places=3).filter(
+    lambda d: d != d.quantize(CENT)
+))
+def test_sub_cent_odds_are_rejected(o: Decimal) -> None:
+    w = Wallet(Decimal("100"))
+    with pytest.raises(ValueError):
+        w.place_bet(Decimal("10.00"), o)
+    assert w.balance == Decimal("100")
