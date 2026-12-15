@@ -19,6 +19,9 @@ BETS = [
     Bet(stake=Decimal("33.33"), odds=Decimal("3.00"), state=BetState.VOID),
 ]
 
+CENT = Decimal("0.01")
+
+
 def win(stake: Decimal, o: Decimal) -> Decimal:
     """Expected winnings: stake * odds, rounded down to whole cents."""
     return (stake * o).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
@@ -66,11 +69,13 @@ def test_settling_twice_pays_out_only_once(start: Decimal, stake: Decimal, o: De
         w.settle_bet(bet, True)
     assert w.balance == before - stake + win(stake, o)
 
-@pytest.mark.xfail(strict=True, reason="bug #1: float math in payout()")
 @given(stake=money, o=odds)
-def test_payout_matches_stake_times_odds(stake: Decimal, o: Decimal) -> None:
-    result = payout(float(stake), float(o))
-    assert Decimal(str(result)) == stake * o
+def test_payout_is_exact_product_rounded_down(stake: Decimal, o: Decimal) -> None:
+    result = payout(stake, o)
+    exact = stake * o
+    assert result == result.quantize(CENT)    # whole cents
+    assert result <= exact                    # never overpays
+    assert exact - result < CENT              # underpays by less than a cent
 
 negative_money = st.decimals(max_value=Decimal("-0.01"), places=2, allow_nan=False, allow_infinity=False)
 
@@ -124,8 +129,6 @@ def test_resettling_returned_bet_is_rejected(amount: Decimal, stake: Decimal, o:
         w.settle_bet(settled, won=True)
     assert w.balance == amount + win(stake, o)
 
-
-CENT = Decimal("0.01")
 
 @given(start=money, stake=money, o=odds)
 def test_balance_is_always_whole_cents(start: Decimal, stake: Decimal, o: Decimal) -> None:

@@ -1,7 +1,8 @@
 from dataclasses import replace
-from decimal import ROUND_DOWN, Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation
 from uuid import UUID
 from models import Bet, BetState
+from odds import payout
 
 CENT = Decimal("0.01")
 
@@ -57,7 +58,6 @@ class Wallet:
         if placed is None:
             raise ValueError("unknown or already settled bet")
         if won:
-            # Round winnings down to whole cents: the house never overpays a fraction of a cent.
-            self.balance += (placed.stake * placed.odds).quantize(CENT, rounding=ROUND_DOWN)
+            self.balance += payout(placed.stake, placed.odds)
             return replace(placed, state=BetState.WON)
         return replace(placed, state=BetState.LOST)

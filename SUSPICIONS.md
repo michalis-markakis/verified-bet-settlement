@@ -6,7 +6,7 @@ Bugs were left unfixed through Module 5 so each technique ran on the same code. 
 
 | # | Suspicion | Status | Proven by |
 |---|-----------|--------|-----------|
-| 1 | Float math in `payout()` | Confirmed (Module 2) | `test_payout_matches_stake_times_odds` |
+| 1 | Float math in `payout()` | **Fixed** (confirmed Module 2) | `test_payout_is_exact_product_rounded_down` |
 | 2 | Settling the same bet twice pays every time | **Fixed** (confirmed Module 2, re-found Module 4) | `test_settling_twice_pays_out_only_once`, `TestRetrySettle` |
 | 3 | Wallet settles bets it never placed | **Fixed** (confirmed Module 4) | `TestForgedSettle` |
 | 4a | Negative opening balance accepted | **Fixed** (confirmed Module 2) | `test_wallet_rejects_negative_opening_balance` |
@@ -20,6 +20,8 @@ The agent loosened an existing assertion with `pytest.approx` instead of fixing 
 `wallet.py` doesn't call `payout()`, so the bug lives only in `odds.py`.
 
 **Confirmed.** Shrunk example: `payout(0.17, 1.01)` returns `0.17170000000000002`, expected `0.1717`.
+
+**Fixed.** `payout()` now takes and returns `Decimal`: exact `stake * odds`, rounded down to whole cents (the #4d rule). `wallet.settle_bet` calls `payout()` instead of doing its own math, so the rounding rule lives in one place. The property now checks the result is whole cents, never more than the exact product, and less than a cent below it. The `test_odds.py` case `3 @ 1.1 -> 3.30` passes without `xfail`.
 
 ## 2. Settling the same bet twice pays out every time
 
@@ -60,5 +62,5 @@ Each bug rule lives in its own subclass marked `xfail(strict=True)`, so the base
 ## Minor
 
 - `VOID` state exists but has no void/refund path.
-- `wallet.py` duplicates payout logic instead of using `odds.payout()`.
+- ~~`wallet.py` duplicates payout logic instead of using `odds.payout()`.~~ Fixed with #1.
 - ~~Error message "bet is not already settled" says the opposite of what it means.~~ Removed with the #2/#3 fix.
