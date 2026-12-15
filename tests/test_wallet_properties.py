@@ -51,7 +51,6 @@ def test_placing_bet_moves_exactly_the_stake(start: Decimal, stake: Decimal, o: 
     w.place_bet(stake, o)
     assert w.balance == before - stake
 
-@pytest.mark.xfail(strict=True, reason="bug #2: settling the original OPEN bet twice pays out twice")
 @given(start=money, stake=money, o=odds)
 def test_settling_twice_pays_out_only_once(start: Decimal, stake: Decimal, o: Decimal) -> None:
     w = Wallet(start + stake)

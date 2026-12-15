@@ -1,10 +1,13 @@
+from dataclasses import replace
 from decimal import Decimal
+from uuid import UUID
 from models import Bet, BetState
 
 
 class Wallet:
     def __init__(self, balance: Decimal = Decimal("0")) -> None:
         self.balance = balance
+        self._open_bets: dict[UUID, Bet] = {}
 
     def deposit(self, amount: Decimal) -> None:
         if amount <= Decimal("0"):
@@ -26,12 +29,15 @@ class Wallet:
         if stake > self.balance:
             raise ValueError("insufficient funds")
         self.balance -= stake
-        return Bet(stake=stake, odds=odds, state=BetState.OPEN)
+        bet = Bet(stake=stake, odds=odds, state=BetState.OPEN)
+        self._open_bets[bet.bet_id] = bet
+        return bet
 
     def settle_bet(self, bet: Bet, won: bool) -> Bet:
-        if bet.state != BetState.OPEN:
-            raise ValueError("bet is not already settled")
+        placed = self._open_bets.pop(bet.bet_id, None)
+        if placed is None:
+            raise ValueError("unknown or already settled bet")
         if won:
-            self.balance += bet.stake * bet.odds
-            return Bet(stake=bet.stake, odds=bet.odds, state=BetState.WON)
-        return Bet(stake=bet.stake, odds=bet.odds, state=BetState.LOST)
+            self.balance += placed.stake * placed.odds
+            return replace(placed, state=BetState.WON)
+        return replace(placed, state=BetState.LOST)

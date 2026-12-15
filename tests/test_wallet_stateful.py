@@ -82,9 +82,5 @@ class RetrySettleMachine(WalletMachine):
 
 
 TestWalletMachine = WalletMachine.TestCase
-TestForgedSettle = pytest.mark.xfail(
-    strict=True, reason="bug #3: settles bets it never placed"
-)(ForgedSettleMachine.TestCase)
-TestRetrySettle = pytest.mark.xfail(
-    strict=True, reason="bug #2: original OPEN bet settles twice"
-)(RetrySettleMachine.TestCase)
+TestForgedSettle = ForgedSettleMachine.TestCase
+TestRetrySettle = RetrySettleMachine.TestCase
