@@ -1,5 +1,5 @@
 import pytest
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from contextlib import suppress
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, rule, precondition, invariant
@@ -48,7 +48,7 @@ class WalletMachine(RuleBasedStateMachine):
         bet = self.open_bets.pop(idx % len(self.open_bets))
         self.wallet.settle_bet(bet, won)
         if won:
-            self.model_balance += bet.stake * bet.odds
+            self.model_balance += (bet.stake * bet.odds).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
         self.settled_originals.append(bet)
 
     @invariant()
@@ -82,9 +82,5 @@ class RetrySettleMachine(WalletMachine):
 
 
 TestWalletMachine = WalletMachine.TestCase
-TestForgedSettle = pytest.mark.xfail(
-    strict=True, reason="bug #3: settles bets it never placed"
-)(ForgedSettleMachine.TestCase)
-TestRetrySettle = pytest.mark.xfail(
-    strict=True, reason="bug #2: original OPEN bet settles twice"
-)(RetrySettleMachine.TestCase)
+TestForgedSettle = ForgedSettleMachine.TestCase
+TestRetrySettle = RetrySettleMachine.TestCase
