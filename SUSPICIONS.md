@@ -2,13 +2,13 @@
 
 Things I suspected the agent got wrong or left untested, written down before proving them.
 All 19 agent tests pass anyway. Status is updated as each technique confirms or refutes a suspicion.
-Bugs are left unfixed on purpose so Module 3 can compare mutation scores on the same code.
+Bugs were left unfixed through Module 5 so each technique ran on the same code. Fixes start on `module6-fixes`.
 
 | # | Suspicion | Status | Proven by |
 |---|-----------|--------|-----------|
 | 1 | Float math in `payout()` | Confirmed (Module 2) | `test_payout_matches_stake_times_odds` |
-| 2 | Settling the same bet twice pays every time | Confirmed (Module 2, re-found in Module 4) | `test_settling_twice_pays_out_only_once`, `TestRetrySettle` |
-| 3 | Wallet settles bets it never placed | Confirmed (Module 4) | `TestForgedSettle` |
+| 2 | Settling the same bet twice pays every time | **Fixed** (confirmed Module 2, re-found Module 4) | `test_settling_twice_pays_out_only_once`, `TestRetrySettle` |
+| 3 | Wallet settles bets it never placed | **Fixed** (confirmed Module 4) | `TestForgedSettle` |
 | 4a | Negative opening balance accepted | Confirmed (Module 2) | `test_wallet_rejects_negative_opening_balance` |
 | 4b | `deposit(Infinity)` accepted | Confirmed (Module 2) | `test_deposit_rejects_non_finite` |
 | 4c | `deposit(NaN)` raises `InvalidOperation`, not `ValueError` | Confirmed (Module 2) | `test_deposit_rejects_non_finite` |
@@ -30,6 +30,8 @@ The agent's test only re-settles the *returned* bet, so it never reaches this pa
 **Confirmed.** Shrunk example: start 0.02 (stake 0.01, odds 1.01). After two settles the balance is `0.0302`, expected `0.0201`.
 The winnings were paid twice, so money is created on every repeated settle.
 
+**Fixed (with #3).** Each `Bet` has a `bet_id` (UUID). The wallet keeps its open bets in `_open_bets`, keyed by ID; `settle_bet` removes the bet before paying, so a second settle finds nothing and raises `ValueError`. This is the idempotent design verified in TLA+ (Module 5). `xfail` markers removed; the tests now pass.
+
 ## 3. Wallet settles bets it never placed
 
 The wallet keeps no record of its own bets. Repro: empty `Wallet()`, settle `Bet(1000, 5, OPEN)` as won -> balance 5000.
@@ -41,6 +43,8 @@ One step, no deposit and no placed bet: the wallet creates money from a bet it n
 
 Bug #2 was also re-found independently by `RetrySettleMachine`, which retries settling the original OPEN bet.
 Each bug rule lives in its own subclass marked `xfail(strict=True)`, so the base machine (deposit, withdraw, place, settle) must stay green and any new failure there is a new bug.
+
+**Fixed (with #2).** `settle_bet` only accepts IDs found in the wallet's own `_open_bets`, and pays from the stored bet, so a forged bet, a bet from another wallet, or a real ID with edited odds is rejected or ignored. Both state-machine subclasses now run without `xfail` and pass.
 
 ## 4. Money edge cases
 
@@ -55,4 +59,4 @@ Each bug rule lives in its own subclass marked `xfail(strict=True)`, so the base
 
 - `VOID` state exists but has no void/refund path.
 - `wallet.py` duplicates payout logic instead of using `odds.payout()`.
-- Error message "bet is not already settled" says the opposite of what it means.
+- ~~Error message "bet is not already settled" says the opposite of what it means.~~ Removed with the #2/#3 fix.
