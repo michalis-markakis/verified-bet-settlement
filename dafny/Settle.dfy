@@ -18,6 +18,24 @@ class Book {
     forall id :: id in open ==> open[id].1 > 100
   }
 
+  method PlaceBet(id: int, stake: nat, odds: nat)
+    requires Valid()
+    requires stake > 0
+    requires odds > 100
+    requires player >= stake        // player can afford it
+    requires id !in open            // id not already in use
+    modifies this
+    ensures Valid()
+    ensures player + house == old(player + house)              // conservation
+    ensures player == old(player) - stake
+    ensures house == old(house) + stake
+    ensures open == old(open)[id := (stake, odds)]
+  {
+    player := player - stake;
+    house := house + stake;
+    open := open[id := (stake, odds)];
+  }
+
   method Settle(id: int, won: bool)
     requires Valid()
     requires id in open                                        // bugs #2 and #3
