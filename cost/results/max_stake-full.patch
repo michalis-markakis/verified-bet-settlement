@@ -1,0 +1,67 @@
+diff --git a/tests/test_wallet.py b/tests/test_wallet.py
+index 6188b35..da82330 100644
+--- a/tests/test_wallet.py
++++ b/tests/test_wallet.py
+@@ -137,3 +137,33 @@ def test_settle_bet_won_payout_parametrized(
+     bet = wallet.place_bet(stake, odds)
+     wallet.settle_bet(bet, won=True)
+     assert wallet.balance == expected_balance
++
++
++# --- max_stake ---
++
++def test_stake_above_max_stake_raises() -> None:
++    w = Wallet(Decimal("100"), max_stake=Decimal("10"))
++    with pytest.raises(ValueError, match="max stake"):
++        w.place_bet(Decimal("10.01"), Decimal("2"))
++    assert w.balance == Decimal("100")
++
++
++def test_stake_equal_to_max_stake_allowed() -> None:
++    w = Wallet(Decimal("100"), max_stake=Decimal("10"))
++    w.place_bet(Decimal("10"), Decimal("2"))
++    assert w.balance == Decimal("90")
++
++
++def test_no_max_stake_means_no_limit() -> None:
++    w = Wallet(Decimal("1000000"))
++    w.place_bet(Decimal("1000000"), Decimal("2"))
++    assert w.balance == Decimal("0")
++
++
++@pytest.mark.parametrize("bad", [
++    Decimal("0"), Decimal("-1"), Decimal("1.234"),
++    Decimal("NaN"), Decimal("Infinity"), Decimal("1e40"),
++])
++def test_invalid_max_stake_raises(bad: Decimal) -> None:
++    with pytest.raises(ValueError):
++        Wallet(max_stake=bad)
+diff --git a/wallet.py b/wallet.py
+index c3e01ea..ece37d4 100644
+--- a/wallet.py
++++ b/wallet.py
+@@ -26,9 +26,14 @@ def _check_money(amount: Decimal, name: str, allow_zero: bool = False) -> None:
+ 
+ 
+ class Wallet:
+-    def __init__(self, balance: Decimal = Decimal("0")) -> None:
++    def __init__(
++        self, balance: Decimal = Decimal("0"), max_stake: Decimal | None = None
++    ) -> None:
+         _check_money(balance, "opening balance", allow_zero=True)
++        if max_stake is not None:
++            _check_money(max_stake, "max stake")
+         self.balance = balance
++        self.max_stake = max_stake
+         self._open_bets: dict[UUID, Bet] = {}
+ 
+     def deposit(self, amount: Decimal) -> None:
+@@ -46,6 +51,8 @@ class Wallet:
+         _check_two_places(odds, "odds")
+         if odds <= Decimal("1"):
+             raise ValueError("odds must be greater than 1.0")
++        if self.max_stake is not None and stake > self.max_stake:
++            raise ValueError("stake exceeds max stake")
+         if stake > self.balance:
+             raise ValueError("insufficient funds")
+         self.balance -= stake

@@ -1,0 +1,120 @@
+{
+  "cost": 0.07016130000000001,
+  "turns": 9,
+  "seconds": 17,
+  "fresh": 12,
+  "write": 10125,
+  "read": 100973,
+  "output": 1954,
+  "hidden_pass": true,
+  "existing_pass": true,
+  "raw": {
+    "duration_api_ms": 12490,
+    "stop_reason": "end_turn",
+    "session_id": "bf99a9f5-466b-4c39-81f2-48b9b8ba8b77",
+    "total_cost_usd": 0.07016130000000001,
+    "usage": {
+      "input_tokens": 12,
+      "cache_creation_input_tokens": 10125,
+      "cache_read_input_tokens": 100973,
+      "output_tokens": 1954,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 10125,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 208,
+          "cache_read_input_tokens": 20079,
+          "cache_creation_input_tokens": 773,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 773
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "inputTokens": 12,
+        "outputTokens": 1954,
+        "cacheReadInputTokens": 100973,
+        "cacheCreationInputTokens": 10125,
+        "webSearchRequests": 0,
+        "costUSD": 0.07016130000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 10125,
+        "canonicalModel": "claude-sonnet-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [
+      {
+        "tool_name": "Bash",
+        "tool_use_id": "toolu_018d4nsMceTVvC1VdT1HvxEA",
+        "tool_input": {
+          "command": "python3 - <<'E'\np='wallet.py'\ns=open(p).read()\ns=s.replace('''    def settle_bet(''','''    def open_exposure(self) -> Decimal:\n        \"\"\"Total stake of all open bets (0 when there are none).\"\"\"\n        return sum((b.stake for b in self._open_bets.values()), Decimal(\"0\"))\n\n    def settle_bet(''')\nopen(p,'w').write(s)\nE\ncat >> tests/test_wallet.py <<'E'\n\n\n# --- open_exposure ---\n\ndef test_open_exposure_no_bets(wallet: Wallet) -> None:\n    assert wallet.open_exposure() == Decimal(\"0\")\n\n\ndef test_open_exposure_sums_open_stakes(wallet: Wallet) -> None:\n    wallet.place_bet(Decimal(\"10.50\"), Decimal(\"2.00\"))\n    wallet.place_bet(Decimal(\"20.25\"), Decimal(\"3.00\"))\n    assert wallet.open_exposure() == Decimal(\"30.75\")\n\n\ndef test_open_exposure_excludes_settled(wallet: Wallet) -> None:\n    b1 = wallet.place_bet(Decimal(\"10\"), Decimal(\"2.00\"))\n    b2 = wallet.place_bet(Decimal(\"5\"), Decimal(\"2.00\"))\n    wallet.settle_bet(b1, won=True)\n    assert wallet.open_exposure() == Decimal(\"5\")\n    wallet.settle_bet(b2, won=False)\n    assert wallet.open_exposure() == Decimal(\"0\")\nE\n.venv/bin/pytest -q 2>&1 | tail -8"
+        }
+      }
+    ],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 9,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "I added `Wallet.open_exposure()` in `wallet.py`. It returns the total stake of all open bets, or `Decimal(\"0\")` when there are none. Settled bets are no longer counted.\n\nI added three tests to `tests/test_wallet.py`:\n- **No bets:** the result is 0.\n- **Open bets:** the stakes are summed, so two bets of 10.50 and 20.25 give 30.75.\n- **Settled bets:** a bet that is settled, whether won or lost, drops out of the total.\n\n`.venv/bin/pytest` ran the full suite and all 48 tests passed. Nothing is committed.",
+    "ttft_ms": 1241,
+    "type": "result",
+    "duration_ms": 16699,
+    "uuid": "7240819d-61c5-4b24-b930-ea32473f2660",
+    "ttft_stream_ms": 844,
+    "time_to_request_ms": 140,
+    "first_content_frame_ms": 846,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}

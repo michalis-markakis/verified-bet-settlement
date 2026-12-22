@@ -1,0 +1,44 @@
+diff --git a/tests/test_wallet.py b/tests/test_wallet.py
+index 6188b35..3551143 100644
+--- a/tests/test_wallet.py
++++ b/tests/test_wallet.py
+@@ -137,3 +137,24 @@ def test_settle_bet_won_payout_parametrized(
+     bet = wallet.place_bet(stake, odds)
+     wallet.settle_bet(bet, won=True)
+     assert wallet.balance == expected_balance
++
++
++# --- open_exposure ---
++
++def test_open_exposure_no_bets(wallet: Wallet) -> None:
++    assert wallet.open_exposure() == Decimal("0")
++
++
++def test_open_exposure_sums_open_stakes(wallet: Wallet) -> None:
++    wallet.place_bet(Decimal("10.50"), Decimal("2.00"))
++    wallet.place_bet(Decimal("20.25"), Decimal("3.00"))
++    assert wallet.open_exposure() == Decimal("30.75")
++
++
++def test_open_exposure_excludes_settled(wallet: Wallet) -> None:
++    b1 = wallet.place_bet(Decimal("10"), Decimal("2.00"))
++    b2 = wallet.place_bet(Decimal("5"), Decimal("2.00"))
++    wallet.settle_bet(b1, won=True)
++    assert wallet.open_exposure() == Decimal("5")
++    wallet.settle_bet(b2, won=False)
++    assert wallet.open_exposure() == Decimal("0")
+diff --git a/wallet.py b/wallet.py
+index c3e01ea..a143dcb 100644
+--- a/wallet.py
++++ b/wallet.py
+@@ -53,6 +53,10 @@ class Wallet:
+         self._open_bets[bet.bet_id] = bet
+         return bet
+ 
++    def open_exposure(self) -> Decimal:
++        """Total stake of all open bets (0 when there are none)."""
++        return sum((b.stake for b in self._open_bets.values()), Decimal("0"))
++
+     def settle_bet(self, bet: Bet, won: bool) -> Bet:
+         placed = self._open_bets.pop(bet.bet_id, None)
+         if placed is None:

@@ -1,0 +1,112 @@
+{
+  "cost": 0.1541489,
+  "turns": 5,
+  "seconds": 14,
+  "fresh": 8,
+  "write": 32529,
+  "read": 136669,
+  "output": 1035,
+  "hidden_pass": true,
+  "existing_pass": true,
+  "raw": {
+    "duration_api_ms": 9930,
+    "stop_reason": "end_turn",
+    "session_id": "7981e95c-3b16-489c-af49-b0df56725dee",
+    "total_cost_usd": 0.1541489,
+    "usage": {
+      "input_tokens": 8,
+      "cache_creation_input_tokens": 32529,
+      "cache_read_input_tokens": 136669,
+      "output_tokens": 1035,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 32529,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 180,
+          "cache_read_input_tokens": 43381,
+          "cache_creation_input_tokens": 651,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 651
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "inputTokens": 8,
+        "outputTokens": 1035,
+        "cacheReadInputTokens": 136669,
+        "cacheCreationInputTokens": 32529,
+        "webSearchRequests": 0,
+        "costUSD": 0.1541489,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 32529,
+        "canonicalModel": "claude-sonnet-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 5,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "I added `Wallet.open_exposure()` in `wallet.py`, and the full suite passes (50 tests, run with `.venv/bin/pytest`). Nothing is committed.\n\nThe method returns the total stake of all open bets. When there are none, it returns `Decimal(\"0\")`.\n\nI added four tests to `tests/test_wallet.py`. They cover:\n- a wallet with no bets;\n- the sum across several open bets;\n- settled bets, both won and lost, dropping out of the total;\n- the total returning to 0 once every bet is settled.",
+    "ttft_ms": 3569,
+    "type": "result",
+    "duration_ms": 13867,
+    "uuid": "c4cc1ca5-b527-4d3f-9d95-987dfd4c5d3b",
+    "ttft_stream_ms": 3145,
+    "time_to_request_ms": 102,
+    "first_content_frame_ms": 3146,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}

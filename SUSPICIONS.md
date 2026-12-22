@@ -61,6 +61,6 @@ Each bug rule lives in its own subclass marked `xfail(strict=True)`, so the base
 
 ## Minor
 
-- `VOID` state exists but has no void/refund path.
+- ~~`VOID` state exists but has no void/refund path.~~ Fixed in Module 7: `void_bet` refunds the stake and closes the bet.
 - ~~`wallet.py` duplicates payout logic instead of using `odds.payout()`.~~ Fixed with #1.
 - ~~Error message "bet is not already settled" says the opposite of what it means.~~ Removed with the #2/#3 fix.

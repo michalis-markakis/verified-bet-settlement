@@ -1,0 +1,7 @@
+{
+  "void": "Add a method `void_bet(self, bet: Bet) -> Bet` to Wallet. It refunds the stake of an open bet and returns the bet in state VOID. Unknown or already closed bets raise ValueError.",
+  "exposure": "Add a method `open_exposure(self) -> Decimal` to Wallet. It returns the total stake of all open bets, or 0 when there are none.",
+  "max_stake": "Add an optional keyword argument `max_stake: Decimal | None = None` to Wallet's constructor. place_bet raises ValueError when the stake is above max_stake; a stake equal to it is allowed. None means no limit. max_stake itself must follow the same money rules as a stake.",
+  "cash_out": "Add a method `cash_out(self, bet: Bet, amount: Decimal) -> Bet` to Wallet. It closes an open bet early, pays `amount` into the balance and returns the bet in a new state BetState.CASHED_OUT. The amount follows the same money rules as a stake and must be strictly lower than the full payout of the bet. Invalid amounts and unknown or already closed bets raise ValueError.",
+  "fractional": "Change `decimal_to_fractional` in odds.py to take Decimal odds instead of float, using exact arithmetic. It must apply the same odds rules as Wallet.place_bet: finite, at most 2 decimal places, greater than 1, otherwise ValueError. Update the existing tests to match."
+}

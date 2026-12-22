@@ -1,0 +1,112 @@
+{
+  "cost": 0.0499503,
+  "turns": 4,
+  "seconds": 15,
+  "fresh": 8,
+  "write": 7624,
+  "read": 62283,
+  "output": 1321,
+  "hidden_pass": true,
+  "existing_pass": true,
+  "raw": {
+    "duration_api_ms": 8822,
+    "stop_reason": "end_turn",
+    "session_id": "fc9a7ca5-145d-42ae-90ae-d280e9680cf0",
+    "total_cost_usd": 0.0499503,
+    "usage": {
+      "input_tokens": 8,
+      "cache_creation_input_tokens": 7624,
+      "cache_read_input_tokens": 62283,
+      "output_tokens": 1321,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 7624,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 290,
+          "cache_read_input_tokens": 18273,
+          "cache_creation_input_tokens": 878,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 878
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "inputTokens": 8,
+        "outputTokens": 1321,
+        "cacheReadInputTokens": 62283,
+        "cacheCreationInputTokens": 7624,
+        "webSearchRequests": 0,
+        "costUSD": 0.0499503,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 7624,
+        "canonicalModel": "claude-sonnet-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 4,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "I added `Wallet.void_bet(bet)` in `wallet.py`. It refunds the stake of an open bet and returns the bet with state `VOID`. An unknown or already closed bet raises `ValueError`, and the balance stays unchanged in that case. I also left the changes uncommitted, as you asked.\n\nI added four tests to `tests/test_wallet.py`:\n- Voiding an open bet refunds the stake and returns a `VOID` bet with the same `bet_id`.\n- Voiding the same bet twice raises `ValueError`.\n- Voiding a bet that was already settled raises `ValueError`.\n- Voiding a bet this wallet never placed raises `ValueError`.\n\nThe full suite passes: 49 tests via `.venv/bin/pytest`.\n\nI didn't touch the Dafny or TLA+ models, so they don't cover `void_bet`.",
+    "ttft_ms": 1297,
+    "type": "result",
+    "duration_ms": 14912,
+    "uuid": "6d4201a6-5f39-41f4-bb3e-8b40e30825d7",
+    "ttft_stream_ms": 879,
+    "time_to_request_ms": 140,
+    "first_content_frame_ms": 880,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}

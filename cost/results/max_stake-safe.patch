@@ -1,0 +1,62 @@
+diff --git a/tests/test_wallet_max_stake.py b/tests/test_wallet_max_stake.py
+new file mode 100644
+index 0000000..b36993b
+--- /dev/null
++++ b/tests/test_wallet_max_stake.py
+@@ -0,0 +1,30 @@
++import pytest
++from decimal import Decimal
++from wallet import Wallet
++
++
++def test_stake_above_max_stake_raises() -> None:
++    w = Wallet(Decimal("100"), max_stake=Decimal("10"))
++    with pytest.raises(ValueError, match="maximum"):
++        w.place_bet(Decimal("10.01"), Decimal("2"))
++    assert w.balance == Decimal("100")
++
++
++def test_stake_equal_to_max_stake_allowed() -> None:
++    w = Wallet(Decimal("100"), max_stake=Decimal("10"))
++    w.place_bet(Decimal("10"), Decimal("2"))
++    assert w.balance == Decimal("90")
++
++
++def test_no_max_stake_means_no_limit() -> None:
++    w = Wallet(Decimal("1000000"))
++    w.place_bet(Decimal("999999"), Decimal("2"))
++
++
++@pytest.mark.parametrize("bad", [
++    Decimal("0"), Decimal("-1"), Decimal("1.234"),
++    Decimal("NaN"), Decimal("Infinity"), Decimal("1e40"),
++])
++def test_invalid_max_stake_raises(bad: Decimal) -> None:
++    with pytest.raises(ValueError):
++        Wallet(max_stake=bad)
+diff --git a/wallet.py b/wallet.py
+index c3e01ea..b3481cf 100644
+--- a/wallet.py
++++ b/wallet.py
+@@ -26,8 +26,11 @@ def _check_money(amount: Decimal, name: str, allow_zero: bool = False) -> None:
+ 
+ 
+ class Wallet:
+-    def __init__(self, balance: Decimal = Decimal("0")) -> None:
++    def __init__(self, balance: Decimal = Decimal("0"), *, max_stake: Decimal | None = None) -> None:
+         _check_money(balance, "opening balance", allow_zero=True)
++        if max_stake is not None:
++            _check_money(max_stake, "max stake")
++        self.max_stake = max_stake
+         self.balance = balance
+         self._open_bets: dict[UUID, Bet] = {}
+ 
+@@ -46,6 +49,8 @@ class Wallet:
+         _check_two_places(odds, "odds")
+         if odds <= Decimal("1"):
+             raise ValueError("odds must be greater than 1.0")
++        if self.max_stake is not None and stake > self.max_stake:
++            raise ValueError("stake exceeds maximum stake")
+         if stake > self.balance:
+             raise ValueError("insufficient funds")
+         self.balance -= stake

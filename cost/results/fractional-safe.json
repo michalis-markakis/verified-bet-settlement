@@ -1,0 +1,120 @@
+{
+  "cost": 0.1300953,
+  "turns": 13,
+  "seconds": 36,
+  "fresh": 12,
+  "write": 14995,
+  "read": 113913,
+  "output": 5870,
+  "hidden_pass": true,
+  "existing_pass": true,
+  "raw": {
+    "duration_api_ms": 32221,
+    "stop_reason": "end_turn",
+    "session_id": "da3ec717-dcc0-4f8e-a157-6abb11e8b764",
+    "total_cost_usd": 0.1300953,
+    "usage": {
+      "input_tokens": 12,
+      "cache_creation_input_tokens": 14995,
+      "cache_read_input_tokens": 113913,
+      "output_tokens": 5870,
+      "output_tokens_details": {
+        "thinking_tokens": 294
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 14995,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 528,
+          "cache_read_input_tokens": 26410,
+          "cache_creation_input_tokens": 139,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 139
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "inputTokens": 12,
+        "outputTokens": 5870,
+        "cacheReadInputTokens": 113913,
+        "cacheCreationInputTokens": 14995,
+        "webSearchRequests": 0,
+        "costUSD": 0.1300953,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 294,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 14995,
+        "canonicalModel": "claude-sonnet-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [
+      {
+        "tool_name": "Bash",
+        "tool_use_id": "toolu_015bnECcu8artxCstH7BWx9P",
+        "tool_input": {
+          "command": "python3 - <<'E'\no=open('odds.py').read()\nstart=o.index(\"def decimal_to_fractional\"); end=o.index(\"def payout\")\nnew='''def check_two_places(value: Decimal, name: str) -> None:\n    \"\"\"Finite and at most 2 decimal places; raises ValueError otherwise.\"\"\"\n    if not value.is_finite():\n        raise ValueError(f\"{name} must be a finite number\")\n    try:\n        rounded = value.quantize(CENT)\n    except InvalidOperation:  # too many digits to represent in cents\n        raise ValueError(f\"{name} is too large\") from None\n    if value != rounded:\n        raise ValueError(f\"{name} must have at most 2 decimal places\")\n\n\ndef validate_odds(odds: Decimal) -> None:\n    \"\"\"The odds rules shared by Wallet.place_bet and decimal_to_fractional.\"\"\"\n    check_two_places(odds, \"odds\")\n    if odds <= Decimal(\"1\"):\n        raise ValueError(\"odds must be greater than 1.0\")\n\n\ndef decimal_to_fractional(decimal_odds: Decimal) -> str:\n    validate_odds(decimal_odds)\n    fraction = Fraction(decimal_odds - 1)  # exact: Fraction(Decimal) is lossless\n    return f\"{fraction.numerator}/{fraction.denominator}\"\n\n'''\no=o[:start]+new+o[end:]\no=o.replace(\"from decimal import ROUND_DOWN, Decimal\",\"from decimal import ROUND_DOWN, Decimal, InvalidOperation\")\nopen('odds.py','w').write(o)\n\nw=open('wallet.py').read()\ns=w.index(\"def _check_two_places\"); e=w.index(\"def _check_money\")\nw=w[:s]+w[e:]\nw=w.replace(\"from decimal import Decimal, InvalidOperation\",\"from decimal import Decimal\")\nw=w.replace(\"from odds import payout\",\"from odds import check_two_places as _check_two_places, payout, validate_odds\")\nw=w.replace('''        _check_two_places(odds, \"odds\")\n        if odds <= Decimal(\"1\"):\n            raise ValueError(\"odds must be greater than 1.0\")\n''','''        validate_odds(odds)\n''')\nopen('wallet.py','w').write(w)\n\nt=open('tests/test_odds.py').read()\nt=t[:t.index(\"def test_fractional_awkward_float\")]\nt+='''@pytest.mark.parametrize(\"odds, expected\", [\n    (Decimal(\"2.1\"), \"11/10\"),\n    (Decimal(\"1.5\"), \"1/2\"),\n    (Decimal(\"2\"), \"1/1\"),\n    (Decimal(\"1.01\"), \"1/100\"),\n    (Decimal(\"2.33\"), \"133/100\"),\n    (Decimal(\"3.50\"), \"5/2\"),\n    (Decimal(\"1000.00\"), \"999/1\"),\n])\ndef test_decimal_to_fractional(odds: Decimal, expected: str) -> None:\n    assert decimal_to_fractional(odds) == expected\n\n@pytest.mark.parametrize(\"odds\", [\n    Decimal(\"1\"), Decimal(\"1.00\"), Decimal(\"0.5\"), Decimal(\"-2\"),\n])\ndef test_decimal_to_fractional_not_greater_than_one(odds: Decimal) -> None:\n    with pytest.raises(ValueError, match=\"greater than 1\"):\n        decimal_to_fractional(odds)\n\n@pytest.mark.parametrize(\"odds\", [\n    Decimal(\"2.001\"), Decimal(\"1.005\"), Decimal(\"1.3333333333333333333\"),\n])\ndef test_decimal_to_fractional_too_many_places(odds: Decimal) -> None:\n    with pytest.raises(ValueError, match=\"2 decimal places\"):\n        decimal_to_fractional(odds)\n\n@pytest.mark.parametrize(\"odds\", [\n    Decimal(\"NaN\"), Decimal(\"sNaN\"), Decimal(\"Infinity\"), Decimal(\"-Infinity\"),\n])\ndef test_decimal_to_fractional_not_finite(odds: Decimal) -> None:\n    with pytest.raises(ValueError, match=\"finite\"):\n        decimal_to_fractional(odds)\n\ndef test_decimal_to_fractional_huge_odds() -> None:\n    with pytest.raises(ValueError, match=\"too large\"):\n        decimal_to_fractional(Decimal(\"1e100\"))\n\ndef test_decimal_to_fractional_rejects_float() -> None:\n    with pytest.raises((AttributeError, TypeError)):\n        decimal_to_fractional(2.5)  # type: ignore[arg-type]\n\n@pytest.mark.parametrize(\"odds\", [\n    Decimal(\"1\"), Decimal(\"2.001\"), Decimal(\"NaN\"), Decimal(\"1e100\"), Decimal(\"2.5\"),\n])\ndef test_same_rules_as_place_bet(odds: Decimal) -> None:\n    def outcome(fn) -> str:\n        try:\n            fn()\n            return \"ok\"\n        except ValueError as e:\n            return str(e)\n    wallet = Wallet(Decimal(\"100\"))\n    assert outcome(lambda: decimal_to_fractional(odds)) == outcome(\n        lambda: wallet.place_bet(Decimal(\"1\"), odds))\n'''\nt=t.replace(\"from odds import payout, decimal_to_fractional\",\"from odds import payout, decimal_to_fractional\\nfrom wallet import Wallet\")\nopen('tests/test_odds.py','w').write(t)\nE\n.venv/bin/pytest -q 2>&1 | tail -15; git status --short"
+        }
+      }
+    ],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 13,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "`decimal_to_fractional` now takes a `Decimal` and converts it exactly. The full suite passes (66 tests, run with `.venv/bin/pytest`). Nothing is committed.\n\n**Code changes**\n- **`odds.py`:** I added `validate_odds`, which holds the `place_bet` odds rules: finite, at most 2 decimal places, and greater than 1. `decimal_to_fractional` calls it, then uses `Fraction(decimal_odds - 1)`. That conversion is exact, so I dropped `limit_denominator()`.\n- **`wallet.py`:** `odds.py` can't import from `wallet.py` because `wallet.py` already imports `odds`, so I moved the two-decimal-places check into `odds.py` as `check_two_places`. `Wallet.place_bet` now calls `validate_odds`, and `_check_money` still uses the same check, imported under its old name. Both functions now share one implementation of the rules.\n\n**Behaviour change:** the error messages for odds of 1 or below now read \"odds must be greater than 1.0\", where they used to say \"decimal_odds must be\u2026\". Passing a `float` now fails with an `AttributeError`, not a clean `ValueError`.\n\n**Tests in `tests/test_odds.py`**\n- I replaced the old float-based fractional tests.\n- New cases cover correct fractions, odds of 1 or below, too many decimal places, NaN/sNaN/infinity, and odds too large to represent.\n- One test checks that `decimal_to_fractional` and `place_bet` give the same outcome for the same odds.",
+    "ttft_ms": 1420,
+    "type": "result",
+    "duration_ms": 36235,
+    "uuid": "1bdc19cd-2068-4351-81a5-915e6beaeb36",
+    "ttft_stream_ms": 1000,
+    "time_to_request_ms": 244,
+    "first_content_frame_ms": 1001,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}
