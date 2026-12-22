@@ -1,0 +1,65 @@
+diff --git a/tests/test_wallet.py b/tests/test_wallet.py
+index 6188b35..5417f68 100644
+--- a/tests/test_wallet.py
++++ b/tests/test_wallet.py
+@@ -137,3 +137,45 @@ def test_settle_bet_won_payout_parametrized(
+     bet = wallet.place_bet(stake, odds)
+     wallet.settle_bet(bet, won=True)
+     assert wallet.balance == expected_balance
++
++
++# --- void_bet ---
++
++def test_void_bet_refunds_stake(wallet: Wallet) -> None:
++    bet = wallet.place_bet(Decimal("10"), Decimal("3"))
++    voided = wallet.void_bet(bet)
++    assert voided.state == BetState.VOID
++    assert voided.bet_id == bet.bet_id
++    assert voided.stake == bet.stake
++    assert wallet.balance == Decimal("100")
++
++
++def test_void_bet_twice_raises(wallet: Wallet) -> None:
++    bet = wallet.place_bet(Decimal("10"), Decimal("2"))
++    voided = wallet.void_bet(bet)
++    with pytest.raises(ValueError, match="already closed"):
++        wallet.void_bet(voided)
++    assert wallet.balance == Decimal("100")
++
++
++def test_void_bet_after_settle_raises(wallet: Wallet) -> None:
++    bet = wallet.place_bet(Decimal("10"), Decimal("2"))
++    wallet.settle_bet(bet, won=False)
++    with pytest.raises(ValueError, match="already closed"):
++        wallet.void_bet(bet)
++    assert wallet.balance == Decimal("90")
++
++
++def test_settle_after_void_raises(wallet: Wallet) -> None:
++    bet = wallet.place_bet(Decimal("10"), Decimal("2"))
++    wallet.void_bet(bet)
++    with pytest.raises(ValueError):
++        wallet.settle_bet(bet, won=True)
++    assert wallet.balance == Decimal("100")
++
++
++def test_void_bet_unknown_raises(wallet: Wallet) -> None:
++    other = Wallet(Decimal("50")).place_bet(Decimal("10"), Decimal("2"))
++    with pytest.raises(ValueError, match="unknown"):
++        wallet.void_bet(other)
++    assert wallet.balance == Decimal("100")
+diff --git a/wallet.py b/wallet.py
+index c3e01ea..88d64a8 100644
+--- a/wallet.py
++++ b/wallet.py
+@@ -61,3 +61,10 @@ class Wallet:
+             self.balance += payout(placed.stake, placed.odds)
+             return replace(placed, state=BetState.WON)
+         return replace(placed, state=BetState.LOST)
++
++    def void_bet(self, bet: Bet) -> Bet:
++        placed = self._open_bets.pop(bet.bet_id, None)
++        if placed is None:
++            raise ValueError("unknown or already closed bet")
++        self.balance += placed.stake
++        return replace(placed, state=BetState.VOID)

@@ -61,3 +61,11 @@ class Wallet:
             self.balance += payout(placed.stake, placed.odds)
             return replace(placed, state=BetState.WON)
         return replace(placed, state=BetState.LOST)
+
+    def void_bet(self, bet: Bet) -> Bet:
+        """Refund the stake of an open bet and mark it VOID."""
+        placed = self._open_bets.pop(bet.bet_id, None)
+        if placed is None:
+            raise ValueError("unknown or already settled bet")
+        self.balance += placed.stake
+        return replace(placed, state=BetState.VOID)

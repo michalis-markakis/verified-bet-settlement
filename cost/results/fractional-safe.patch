@@ -1,0 +1,155 @@
+diff --git a/odds.py b/odds.py
+index e3a928a..9202260 100644
+--- a/odds.py
++++ b/odds.py
+@@ -1,12 +1,30 @@
+-from decimal import ROUND_DOWN, Decimal
++from decimal import ROUND_DOWN, Decimal, InvalidOperation
+ from fractions import Fraction
+ 
+ CENT = Decimal("0.01")
+ 
+-def decimal_to_fractional(decimal_odds: float) -> str:
+-    if decimal_odds <= 1.0:
+-        raise ValueError("decimal_odds must be greater than 1.0")
+-    fraction = Fraction(decimal_odds - 1).limit_denominator()
++def check_two_places(value: Decimal, name: str) -> None:
++    """Finite and at most 2 decimal places; raises ValueError otherwise."""
++    if not value.is_finite():
++        raise ValueError(f"{name} must be a finite number")
++    try:
++        rounded = value.quantize(CENT)
++    except InvalidOperation:  # too many digits to represent in cents
++        raise ValueError(f"{name} is too large") from None
++    if value != rounded:
++        raise ValueError(f"{name} must have at most 2 decimal places")
++
++
++def validate_odds(odds: Decimal) -> None:
++    """The odds rules shared by Wallet.place_bet and decimal_to_fractional."""
++    check_two_places(odds, "odds")
++    if odds <= Decimal("1"):
++        raise ValueError("odds must be greater than 1.0")
++
++
++def decimal_to_fractional(decimal_odds: Decimal) -> str:
++    validate_odds(decimal_odds)
++    fraction = Fraction(decimal_odds - 1)  # exact: Fraction(Decimal) is lossless
+     return f"{fraction.numerator}/{fraction.denominator}"
+ 
+ def payout(stake: Decimal, decimal_odds: Decimal) -> Decimal:
+diff --git a/tests/test_odds.py b/tests/test_odds.py
+index 2b775fa..572e74e 100644
+--- a/tests/test_odds.py
++++ b/tests/test_odds.py
+@@ -1,6 +1,7 @@
+ import pytest
+ from decimal import Decimal
+ from odds import payout, decimal_to_fractional
++from wallet import Wallet
+ 
+ @pytest.mark.parametrize("stake, odds, expected", [
+     (Decimal("10"), Decimal("2.0"), Decimal("20.00")),
+@@ -15,12 +16,53 @@ def test_payout_invalid_odds() -> None:
+     with pytest.raises(ValueError, match="greater than 1"):
+         payout(Decimal("10"), Decimal("1.0"))
+ 
+-def test_fractional_awkward_float() -> None:
+-    assert decimal_to_fractional(2.1) == "11/10"
+-
+-def test_fractional_between_1_and_2() -> None:
+-    assert decimal_to_fractional(1.5) == "1/2"
++@pytest.mark.parametrize("odds, expected", [
++    (Decimal("2.1"), "11/10"),
++    (Decimal("1.5"), "1/2"),
++    (Decimal("2"), "1/1"),
++    (Decimal("1.01"), "1/100"),
++    (Decimal("2.33"), "133/100"),
++    (Decimal("3.50"), "5/2"),
++    (Decimal("1000.00"), "999/1"),
++])
++def test_decimal_to_fractional(odds: Decimal, expected: str) -> None:
++    assert decimal_to_fractional(odds) == expected
+ 
+-def test_decimal_to_fractional_invalid_odds() -> None:
++@pytest.mark.parametrize("odds", [
++    Decimal("1"), Decimal("1.00"), Decimal("0.5"), Decimal("-2"),
++])
++def test_decimal_to_fractional_not_greater_than_one(odds: Decimal) -> None:
+     with pytest.raises(ValueError, match="greater than 1"):
+-        decimal_to_fractional(1.0)
++        decimal_to_fractional(odds)
++
++@pytest.mark.parametrize("odds", [
++    Decimal("2.001"), Decimal("1.005"), Decimal("1.3333333333333333333"),
++])
++def test_decimal_to_fractional_too_many_places(odds: Decimal) -> None:
++    with pytest.raises(ValueError, match="2 decimal places"):
++        decimal_to_fractional(odds)
++
++@pytest.mark.parametrize("odds", [
++    Decimal("NaN"), Decimal("sNaN"), Decimal("Infinity"), Decimal("-Infinity"),
++])
++def test_decimal_to_fractional_not_finite(odds: Decimal) -> None:
++    with pytest.raises(ValueError, match="finite"):
++        decimal_to_fractional(odds)
++
++def test_decimal_to_fractional_huge_odds() -> None:
++    with pytest.raises(ValueError, match="too large"):
++        decimal_to_fractional(Decimal("1e100"))
++
++@pytest.mark.parametrize("odds", [
++    Decimal("1"), Decimal("2.001"), Decimal("NaN"), Decimal("1e100"), Decimal("2.5"),
++])
++def test_same_rules_as_place_bet(odds: Decimal) -> None:
++    def outcome(fn) -> str:
++        try:
++            fn()
++            return "ok"
++        except ValueError as e:
++            return str(e)
++    wallet = Wallet(Decimal("100"))
++    assert outcome(lambda: decimal_to_fractional(odds)) == outcome(
++        lambda: wallet.place_bet(Decimal("1"), odds))
+diff --git a/wallet.py b/wallet.py
+index c3e01ea..4b7553f 100644
+--- a/wallet.py
++++ b/wallet.py
+@@ -1,24 +1,12 @@
+ from dataclasses import replace
+-from decimal import Decimal, InvalidOperation
++from decimal import Decimal
+ from uuid import UUID
+ from models import Bet, BetState
+-from odds import payout
++from odds import check_two_places as _check_two_places, payout, validate_odds
+ 
+ CENT = Decimal("0.01")
+ 
+ 
+-def _check_two_places(value: Decimal, name: str) -> None:
+-    """Finite and at most 2 decimal places; raises ValueError otherwise."""
+-    if not value.is_finite():
+-        raise ValueError(f"{name} must be a finite number")
+-    try:
+-        rounded = value.quantize(CENT)
+-    except InvalidOperation:  # too many digits to represent in cents
+-        raise ValueError(f"{name} is too large") from None
+-    if value != rounded:
+-        raise ValueError(f"{name} must have at most 2 decimal places")
+-
+-
+ def _check_money(amount: Decimal, name: str, allow_zero: bool = False) -> None:
+     _check_two_places(amount, name)
+     if amount < 0 or (amount == 0 and not allow_zero):
+@@ -43,9 +31,7 @@ class Wallet:
+ 
+     def place_bet(self, stake: Decimal, odds: Decimal) -> Bet:
+         _check_money(stake, "stake")
+-        _check_two_places(odds, "odds")
+-        if odds <= Decimal("1"):
+-            raise ValueError("odds must be greater than 1.0")
++        validate_odds(odds)
+         if stake > self.balance:
+             raise ValueError("insufficient funds")
+         self.balance -= stake

@@ -6,6 +6,7 @@ __pycache__/
 .hypothesis/
 mutants/
 .vscode/
+cost/results/*.log
 tla/states/
 tla/*.out
 tla/*.old

@@ -43,7 +43,7 @@ conservation line is implied by the two balance lines but does no harm.
 
 ## Assumptions
 
-- One player and one house; no `VOID` bets (the open minor item in `SUSPICIONS.md`).
+- One player and one house; no `VOID` bets (`void_bet` was added later, in Module 7).
 - Bet ids are integers chosen by the caller; `wallet.py` generates UUIDs.
 - The model is written by hand and kept in step with `wallet.py` by review, not checked
   against it.

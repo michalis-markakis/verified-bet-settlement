@@ -1,0 +1,120 @@
+{
+  "cost": 0.20502630000000002,
+  "turns": 11,
+  "seconds": 24,
+  "fresh": 14,
+  "write": 36626,
+  "read": 272243,
+  "output": 3127,
+  "hidden_pass": true,
+  "existing_pass": true,
+  "raw": {
+    "duration_api_ms": 20060,
+    "stop_reason": "end_turn",
+    "session_id": "2f9838ea-b980-483e-bd94-6c2af3a28837",
+    "total_cost_usd": 0.20502630000000002,
+    "usage": {
+      "input_tokens": 14,
+      "cache_creation_input_tokens": 36626,
+      "cache_read_input_tokens": 272243,
+      "output_tokens": 3127,
+      "output_tokens_details": {
+        "thinking_tokens": 105
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 36626,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 404,
+          "cache_read_input_tokens": 46488,
+          "cache_creation_input_tokens": 865,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 865
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "inputTokens": 14,
+        "outputTokens": 3127,
+        "cacheReadInputTokens": 272243,
+        "cacheCreationInputTokens": 36626,
+        "webSearchRequests": 0,
+        "costUSD": 0.20502630000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 105,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 36626,
+        "canonicalModel": "claude-sonnet-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [
+      {
+        "tool_name": "Bash",
+        "tool_use_id": "toolu_01DS3CBK4jBqcvmA8jEbWVCx",
+        "tool_input": {
+          "command": "python3 - <<'E'\np='wallet.py'\ns=open(p).read()\ns=s.replace('''    def __init__(self, balance: Decimal = Decimal(\"0\")) -> None:\n        _check_money(balance, \"opening balance\", allow_zero=True)\n        self.balance = balance\n''','''    def __init__(\n        self, balance: Decimal = Decimal(\"0\"), *, max_stake: Decimal | None = None\n    ) -> None:\n        _check_money(balance, \"opening balance\", allow_zero=True)\n        if max_stake is not None:\n            _check_money(max_stake, \"max stake\")\n        self.balance = balance\n        self.max_stake = max_stake\n''')\ns=s.replace('''        if stake > self.balance:\n            raise ValueError(\"insufficient funds\")\n        self.balance -= stake\n        bet =''','''        if self.max_stake is not None and stake > self.max_stake:\n            raise ValueError(\"stake exceeds max stake\")\n        if stake > self.balance:\n            raise ValueError(\"insufficient funds\")\n        self.balance -= stake\n        bet =''')\nopen(p,'w').write(s)\nE\ncat >> tests/test_wallet.py <<'E'\n\n\n# --- max_stake ---\n\ndef test_stake_above_max_stake_raises() -> None:\n    w = Wallet(Decimal(\"100\"), max_stake=Decimal(\"10\"))\n    with pytest.raises(ValueError, match=\"max stake\"):\n        w.place_bet(Decimal(\"10.01\"), Decimal(\"2\"))\n    assert w.balance == Decimal(\"100\")\n\n\ndef test_stake_equal_to_max_stake_allowed() -> None:\n    w = Wallet(Decimal(\"100\"), max_stake=Decimal(\"10\"))\n    w.place_bet(Decimal(\"10\"), Decimal(\"2\"))\n    assert w.balance == Decimal(\"90\")\n\n\ndef test_no_max_stake_means_no_limit() -> None:\n    w = Wallet(Decimal(\"1000000\"))\n    w.place_bet(Decimal(\"1000000\"), Decimal(\"2\"))\n    assert w.balance == Decimal(\"0\")\n\n\n@pytest.mark.parametrize(\"bad\", [\n    Decimal(\"0\"), Decimal(\"-1\"), Decimal(\"1.234\"),\n    Decimal(\"NaN\"), Decimal(\"Infinity\"), Decimal(\"1e40\"),\n])\ndef test_invalid_max_stake_raises(bad: Decimal) -> None:\n    with pytest.raises(ValueError):\n        Wallet(max_stake=bad)\nE\n.venv/bin/pytest -q 2>&1 | tail -8"
+        }
+      }
+    ],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 11,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "`Wallet` now takes `max_stake: Decimal | None = None`. All 54 tests pass with `.venv/bin/pytest`, and nothing is committed.\n\n- **Constructor (`wallet.py`):** `max_stake` is checked with the same `_check_money` as a stake. It must be finite, positive, have at most 2 decimal places and not be too large. A bad value raises `ValueError`. `None` skips the check.\n- **`place_bet`:** a stake above `max_stake` raises `ValueError(\"stake exceeds max stake\")`, and a stake equal to it goes through. The limit check runs before the insufficient-funds check, so a stake over the limit reports the limit even if the balance is also too low. The balance is left unchanged when it raises.\n- **Tests (`tests/test_wallet.py`):** I added tests for a stake over the limit, a stake equal to it, no limit, and invalid `max_stake` values (0, negative, 3 decimal places, NaN, Infinity, 1e40).\n\nI made `max_stake` an ordinary argument rather than keyword-only, so `Wallet(Decimal(\"100\"), Decimal(\"10\"))` also works. That's one edit away from keyword-only if you want it.",
+    "ttft_ms": 1593,
+    "type": "result",
+    "duration_ms": 24104,
+    "uuid": "492e3537-6c35-4c5e-83ce-4882e08557cf",
+    "ttft_stream_ms": 1139,
+    "time_to_request_ms": 92,
+    "first_content_frame_ms": 1140,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}

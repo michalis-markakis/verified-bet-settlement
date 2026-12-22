@@ -1,0 +1,120 @@
+{
+  "cost": 0.21770209999999998,
+  "turns": 12,
+  "seconds": 29,
+  "fresh": 14,
+  "write": 36801,
+  "read": 276701,
+  "output": 4280,
+  "hidden_pass": true,
+  "existing_pass": true,
+  "raw": {
+    "duration_api_ms": 25216,
+    "stop_reason": "end_turn",
+    "session_id": "dad35536-68b1-497c-8617-5be01d818a91",
+    "total_cost_usd": 0.21770209999999998,
+    "usage": {
+      "input_tokens": 14,
+      "cache_creation_input_tokens": 36801,
+      "cache_read_input_tokens": 276701,
+      "output_tokens": 4280,
+      "output_tokens_details": {
+        "thinking_tokens": 88
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 36801,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 554,
+          "cache_read_input_tokens": 47014,
+          "cache_creation_input_tokens": 1379,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1379
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "inputTokens": 14,
+        "outputTokens": 4280,
+        "cacheReadInputTokens": 276701,
+        "cacheCreationInputTokens": 36801,
+        "webSearchRequests": 0,
+        "costUSD": 0.21770209999999998,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 88,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 36801,
+        "canonicalModel": "claude-sonnet-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [
+      {
+        "tool_name": "Bash",
+        "tool_use_id": "toolu_01WDzJRDqS9MWS7TvA1s7th5",
+        "tool_input": {
+          "command": "python3 - <<'E'\np='models.py'; s=open(p).read()\ns=s.replace('    VOID = \"void\"\\n','    VOID = \"void\"\\n    CASHED_OUT = \"cashed_out\"\\n'); open(p,'w').write(s)\np='wallet.py'; s=open(p).read()\ns+='''\n    def cash_out(self, bet: Bet, amount: Decimal) -> Bet:\n        placed = self._open_bets.get(bet.bet_id)\n        if placed is None:\n            raise ValueError(\"unknown or already closed bet\")\n        _check_money(amount, \"cash-out amount\")\n        if amount >= payout(placed.stake, placed.odds):\n            raise ValueError(\"cash-out amount must be lower than the full payout\")\n        del self._open_bets[bet.bet_id]\n        self.balance += amount\n        return replace(placed, state=BetState.CASHED_OUT)\n'''\nopen(p,'w').write(s)\nE\ncat >> tests/test_wallet.py <<'E'\n\n\n# --- cash_out ---\n\ndef test_cash_out_pays_amount_and_closes_bet(wallet: Wallet) -> None:\n    bet = wallet.place_bet(Decimal(\"10\"), Decimal(\"2.00\"))  # payout 20\n    closed = wallet.cash_out(bet, Decimal(\"12.50\"))\n    assert closed.state == BetState.CASHED_OUT\n    assert closed.bet_id == bet.bet_id\n    assert wallet.balance == Decimal(\"102.50\")\n\n\ndef test_cash_out_just_below_payout_allowed(wallet: Wallet) -> None:\n    bet = wallet.place_bet(Decimal(\"10\"), Decimal(\"2.00\"))\n    wallet.cash_out(bet, Decimal(\"19.99\"))\n    assert wallet.balance == Decimal(\"109.99\")\n\n\n@pytest.mark.parametrize(\"amount\", [\"20\", \"20.01\", \"0\", \"-1\", \"1.005\", \"NaN\", \"Infinity\"])\ndef test_cash_out_invalid_amount_raises_and_keeps_bet_open(wallet: Wallet, amount: str) -> None:\n    bet = wallet.place_bet(Decimal(\"10\"), Decimal(\"2.00\"))\n    with pytest.raises(ValueError):\n        wallet.cash_out(bet, Decimal(amount))\n    assert wallet.balance == Decimal(\"90\")\n    wallet.settle_bet(bet, won=True)  # still open\n    assert wallet.balance == Decimal(\"110\")\n\n\ndef test_cash_out_twice_raises(wallet: Wallet) -> None:\n    bet = wallet.place_bet(Decimal(\"10\"), Decimal(\"2.00\"))\n    wallet.cash_out(bet, Decimal(\"5\"))\n    with pytest.raises(ValueError):\n        wallet.cash_out(bet, Decimal(\"5\"))\n    assert wallet.balance == Decimal(\"95\")\n\n\ndef test_cash_out_after_settle_raises(wallet: Wallet) -> None:\n    bet = wallet.place_bet(Decimal(\"10\"), Decimal(\"2.00\"))\n    wallet.settle_bet(bet, won=False)\n    with pytest.raises(ValueError):\n        wallet.cash_out(bet, Decimal(\"5\"))\n\n\ndef test_settle_after_cash_out_raises(wallet: Wallet) -> None:\n    bet = wallet.place_bet(Decimal(\"10\"), Decimal(\"2.00\"))\n    wallet.cash_out(bet, Decimal(\"5\"))\n    with pytest.raises(ValueError):\n        wallet.settle_bet(bet, won=True)\n\n\ndef test_cash_out_unknown_bet_raises(wallet: Wallet) -> None:\n    from models import Bet\n    foreign = Bet(stake=Decimal(\"10\"), odds=Decimal(\"2.00\"), state=BetState.OPEN)\n    with pytest.raises(ValueError):\n        wallet.cash_out(foreign, Decimal(\"5\"))\nE\n.venv/bin/pytest -q 2>&1 | tail -8"
+        }
+      }
+    ],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 12,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "`Wallet.cash_out(bet, amount)` is in and all 58 tests pass with `.venv/bin/pytest`, including the new cash-out tests. Nothing is committed.\n\n- **`models.py`:** I added `BetState.CASHED_OUT`.\n- **`wallet.py`:** `cash_out` looks the bet up by `bet_id` in the wallet's open bets. A bet that is unknown, already settled or already cashed out raises `ValueError`.\n- **Amount rules:** the amount goes through the same check as a stake, so it must be positive, finite and have at most 2 decimal places. It must also be strictly below `payout(stake, odds)`.\n- **Failed calls:** I validate everything before changing any state. A rejected cash-out leaves the bet open and the balance unchanged, so you can still settle the bet afterwards.\n- **Stored bet:** the stake and odds come from the wallet's stored bet, not the `bet` you pass in.\n- **Tests:** the new tests in `tests/test_wallet.py` cover these cases:\n  - **Payment and state:** the amount is credited, the returned state is `CASHED_OUT`, and 19.99 against a payout of 20 is accepted.\n  - **Invalid amounts:** 20, 20.01, 0, -1, 1.005, NaN and Infinity all raise, and the bet stays open.\n  - **Closed or unknown bets:** cashing out twice, cashing out after settling, settling after cashing out, and a bet from another wallet all raise.\n\nI didn't update the stateful property test (`tests/test_wallet_stateful.py`) or the Dafny and TLA models for the new state.",
+    "ttft_ms": 1729,
+    "type": "result",
+    "duration_ms": 29277,
+    "uuid": "6d8942c3-7f82-47ae-a53d-62e476746c20",
+    "ttft_stream_ms": 1217,
+    "time_to_request_ms": 88,
+    "first_content_frame_ms": 1218,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}

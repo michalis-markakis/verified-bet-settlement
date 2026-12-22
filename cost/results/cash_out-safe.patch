@@ -1,0 +1,94 @@
+diff --git a/models.py b/models.py
+index d386fcc..a5e40a3 100644
+--- a/models.py
++++ b/models.py
+@@ -8,6 +8,7 @@ class BetState(Enum):
+     WON = "won"
+     LOST = "lost"
+     VOID = "void"
++    CASHED_OUT = "cashed_out"
+ 
+ @dataclass(frozen=True)
+ class Bet:
+diff --git a/tests/test_wallet.py b/tests/test_wallet.py
+index 6188b35..bf37934 100644
+--- a/tests/test_wallet.py
++++ b/tests/test_wallet.py
+@@ -137,3 +137,58 @@ def test_settle_bet_won_payout_parametrized(
+     bet = wallet.place_bet(stake, odds)
+     wallet.settle_bet(bet, won=True)
+     assert wallet.balance == expected_balance
++
++
++# --- cash_out ---
++
++def test_cash_out_pays_amount_and_closes_bet(wallet: Wallet) -> None:
++    bet = wallet.place_bet(Decimal("10"), Decimal("2.00"))
++    closed = wallet.cash_out(bet, Decimal("12.50"))
++    assert closed.state == BetState.CASHED_OUT
++    assert closed.bet_id == bet.bet_id
++    assert wallet.balance == Decimal("102.50")
++
++
++def test_cash_out_just_below_full_payout_ok(wallet: Wallet) -> None:
++    bet = wallet.place_bet(Decimal("10"), Decimal("2.00"))
++    wallet.cash_out(bet, Decimal("19.99"))
++    assert wallet.balance == Decimal("109.99")
++
++
++@pytest.mark.parametrize("amount", ["20.00", "25", "0", "-1", "1.005", "NaN", "Infinity"])
++def test_cash_out_invalid_amount_raises_and_keeps_bet_open(wallet: Wallet, amount: str) -> None:
++    bet = wallet.place_bet(Decimal("10"), Decimal("2.00"))
++    with pytest.raises(ValueError):
++        wallet.cash_out(bet, Decimal(amount))
++    assert wallet.balance == Decimal("90")
++    wallet.cash_out(bet, Decimal("5"))  # still open
++
++
++def test_cash_out_twice_raises(wallet: Wallet) -> None:
++    bet = wallet.place_bet(Decimal("10"), Decimal("2.00"))
++    wallet.cash_out(bet, Decimal("5"))
++    with pytest.raises(ValueError):
++        wallet.cash_out(bet, Decimal("5"))
++    assert wallet.balance == Decimal("95")
++
++
++def test_cash_out_unknown_bet_raises(wallet: Wallet) -> None:
++    other = Wallet()
++    other.deposit(Decimal("10"))
++    bet = other.place_bet(Decimal("10"), Decimal("2.00"))
++    with pytest.raises(ValueError):
++        wallet.cash_out(bet, Decimal("5"))
++
++
++def test_cash_out_after_settle_raises(wallet: Wallet) -> None:
++    bet = wallet.place_bet(Decimal("10"), Decimal("2.00"))
++    wallet.settle_bet(bet, won=False)
++    with pytest.raises(ValueError):
++        wallet.cash_out(bet, Decimal("5"))
++
++
++def test_settle_after_cash_out_raises(wallet: Wallet) -> None:
++    bet = wallet.place_bet(Decimal("10"), Decimal("2.00"))
++    wallet.cash_out(bet, Decimal("5"))
++    with pytest.raises(ValueError):
++        wallet.settle_bet(bet, won=True)
+diff --git a/wallet.py b/wallet.py
+index c3e01ea..7bfdf28 100644
+--- a/wallet.py
++++ b/wallet.py
+@@ -61,3 +61,14 @@ class Wallet:
+             self.balance += payout(placed.stake, placed.odds)
+             return replace(placed, state=BetState.WON)
+         return replace(placed, state=BetState.LOST)
++
++    def cash_out(self, bet: Bet, amount: Decimal) -> Bet:
++        _check_money(amount, "cash-out amount")
++        placed = self._open_bets.get(bet.bet_id)
++        if placed is None:
++            raise ValueError("unknown or already closed bet")
++        if amount >= payout(placed.stake, placed.odds):
++            raise ValueError("cash-out amount must be lower than the full payout")
++        del self._open_bets[bet.bet_id]
++        self.balance += amount
++        return replace(placed, state=BetState.CASHED_OUT)
